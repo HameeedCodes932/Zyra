@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForZuni 💕</title>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--sur:#111118;--sur2:#1a1a24;--bor:#2a2a38;
+  --pink:#f472b6;--pink2:#ec4899;--pg:rgba(244,114,182,.12);
+  --pur:#a78bfa;--txt:#f0f0f8;--mut:#6b7280;
+  --grn:#34d399;--red:#f87171;--blu:#60a5fa;
+}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;}
+
+/* ── OVERLAY ── */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:300;backdrop-filter:blur(8px);}
+.jcard{background:var(--sur);border:1px solid var(--bor);border-radius:20px;padding:32px 28px;width:340px;display:flex;flex-direction:column;gap:14px;text-align:center;}
+.jlogo{font-size:2.8rem;animation:hb 1.4s ease-in-out infinite;}
+@keyframes hb{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.jcard h1{font-size:1.4rem;font-weight:700;background:linear-gradient(135deg,var(--pink),var(--pur));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.jcard p{font-size:.78rem;color:var(--mut);}
+.jinput{background:var(--sur2);border:1.5px solid var(--bor);border-radius:10px;padding:11px 14px;color:var(--txt);font-family:'Inter',sans-serif;font-size:.9rem;outline:none;width:100%;text-align:center;transition:border-color .2s;}
+.jinput:focus{border-color:var(--pink);}
+.jinput::placeholder{color:var(--mut);}
+.jbtn{padding:12px;border:none;border-radius:10px;font-family:'Inter',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:opacity .2s;}
+.jbtn:hover{opacity:.85;}
+.jbtn-u{background:linear-gradient(135deg,var(--pink2),var(--pur));color:#fff;}
+.jbtn-z{background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;}
+.jerr{font-size:.72rem;color:var(--pink);min-height:14px;}
+
+/* ── TOPBAR ── */
+.topbar{height:52px;background:var(--sur);border-bottom:1px solid var(--bor);display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex-shrink:0;z-index:10;}
+.logo{display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:700;}
+.lheart{font-size:1.1rem;animation:hb 1.4s ease-in-out infinite;}
+.pill{font-size:.68rem;font-weight:600;border-radius:20px;padding:3px 10px;}
+.pill-p{background:var(--pg);border:1px solid #f472b640;color:var(--pink);}
+.pill-g{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--grn);}
+.pill-r{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:var(--red);}
+.pill-b{background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.3);color:var(--blu);}
+.pill-m{background:var(--sur2);border:1px solid var(--bor);color:var(--mut);}
+.tr{display:flex;align-items:center;gap:6px;}
+.uchip{display:flex;align-items:center;gap:5px;background:var(--sur2);border:1px solid var(--bor);border-radius:20px;padding:3px 10px;font-size:.7rem;}
+.udot{width:7px;height:7px;border-radius:50%;}
+.udot-p{background:var(--pink);box-shadow:0 0 6px var(--pink);}
+.udot-b{background:var(--blu);box-shadow:0 0 6px var(--blu);}
+
+/* ── LAYOUT ── */
+.main{display:flex;flex:1;overflow:hidden;}
+
+/* ── VIDEO PANEL ── */
+.vpan{flex:1;display:flex;flex-direction:column;min-width:0;}
+.vwrap{flex:1;background:#000;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+#ytf{width:100%;height:100%;border:none;display:none;}
+.vph{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--mut);text-align:center;padding:24px;}
+.vph .ico{font-size:4rem;opacity:.25;}
+.vph h2{font-size:1rem;font-weight:600;color:var(--txt);opacity:.5;}
+.vph p{font-size:.75rem;line-height:1.6;}
+.hbadge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.75);border:1px solid var(--pink);color:var(--pink);font-size:.62rem;font-weight:600;border-radius:20px;padding:3px 10px;display:none;}
+.sflash{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.75);border:1px solid var(--grn);color:var(--grn);font-size:.62rem;font-weight:600;border-radius:20px;padding:3px 10px;opacity:0;transition:opacity .3s;}
+.sflash.on{opacity:1;}
+.rfloat{position:absolute;font-size:2rem;pointer-events:none;animation:rf 1.6s ease-out forwards;}
+@keyframes rf{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-110px) scale(1.5)}}
+
+/* ── URL BAR ── */
+.urlbar{background:var(--sur);border-top:1px solid var(--bor);padding:9px 14px;display:flex;gap:8px;align-items:center;}
+.uinput{flex:1;background:var(--sur2);border:1.5px solid var(--bor);border-radius:8px;padding:8px 12px;color:var(--txt);font-family:'Inter',sans-serif;font-size:.78rem;outline:none;transition:border-color .2s;}
+.uinput:focus{border-color:var(--pink);}
+.uinput::placeholder{color:var(--mut);}
+.lbtn{padding:8px 16px;background:linear-gradient(135deg,var(--pink2),var(--pur));color:#fff;border:none;border-radius:8px;font-family:'Inter',sans-serif;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:opacity .2s;}
+.lbtn:hover{opacity:.85;}
+
+/* ── CONTROLS ── */
+.ctrls{background:var(--sur);border-top:1px solid var(--bor);padding:9px 14px;display:flex;align-items:center;gap:8px;}
+.cb{width:36px;height:36px;background:var(--sur2);border:1px solid var(--bor);border-radius:8px;color:var(--txt);font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;}
+.cb:hover{border-color:var(--pink);color:var(--pink);}
+.cb.pri{background:linear-gradient(135deg,var(--pink2),var(--pur));border-color:transparent;color:#fff;}
+.cb:disabled{opacity:.3;cursor:not-allowed;}
+/* voice button states */
+.cb.vcall{background:linear-gradient(135deg,#059669,#0d9488);border-color:transparent;color:#fff;}
+.cb.vcall:hover{opacity:.85;}
+.cb.vcall.active{background:linear-gradient(135deg,#dc2626,#b91c1c);animation:pulse-r 1.5s ease-in-out infinite;}
+@keyframes pulse-r{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.4)}50%{box-shadow:0 0 0 6px rgba(220,38,38,0)}}
+.prog{flex:1;height:5px;background:var(--bor);border-radius:5px;cursor:pointer;position:relative;}
+.pfill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--pink),var(--pur));width:0%;pointer-events:none;transition:width .5s linear;}
+.tlbl{font-size:.7rem;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:84px;text-align:right;}
+
+/* ── CHAT PANEL ── */
+.cpan{width:290px;flex-shrink:0;background:var(--sur);border-left:1px solid var(--bor);display:flex;flex-direction:column;}
+.chdr{padding:13px 16px;border-bottom:1px solid var(--bor);display:flex;align-items:center;justify-content:space-between;font-size:.82rem;font-weight:600;}
+
+/* voice status bar */
+.vbar{display:none;align-items:center;gap:8px;padding:8px 14px;background:rgba(52,211,153,.07);border-bottom:1px solid rgba(52,211,153,.2);font-size:.72rem;color:var(--grn);}
+.vbar.on{display:flex;}
+.vdot{width:8px;height:8px;border-radius:50%;background:var(--grn);animation:pulse-g 1.2s ease-in-out infinite;}
+@keyframes pulse-g{0%,100%{opacity:1}50%{opacity:.3}}
+
+.msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth;}
+.msgs::-webkit-scrollbar{width:3px;}
+.msgs::-webkit-scrollbar-thumb{background:var(--bor);border-radius:3px;}
+.msg{display:flex;flex-direction:column;gap:2px;}
+.msg.me{align-items:flex-end;}
+.mmeta{font-size:.62rem;color:var(--mut);padding:0 4px;display:flex;align-items:center;gap:4px;}
+.mname{font-weight:600;}
+.mname.pk{color:var(--pink);}
+.mname.bl{color:var(--blu);}
+.mtime{font-size:.58rem;}
+.bub{padding:8px 11px;border-radius:12px;font-size:.78rem;line-height:1.5;max-width:210px;word-break:break-word;}
+.msg.me .bub{background:linear-gradient(135deg,rgba(244,114,182,.16),rgba(167,139,250,.16));border:1px solid rgba(244,114,182,.28);border-bottom-right-radius:3px;}
+.msg.other .bub{background:var(--sur2);border:1px solid var(--bor);border-bottom-left-radius:3px;}
+.sysmsg{text-align:center;font-size:.63rem;color:var(--mut);padding:1px 0;}
+.sysmsg.sync{color:var(--grn);font-weight:500;}
+.sysmsg.evt{color:var(--pur);}
+.sysmsg.err{color:var(--red);}
+
+/* ── INPUT AREA ── */
+.iarea{padding:10px;border-top:1px solid var(--bor);display:flex;flex-direction:column;gap:8px;}
+.rrow{display:flex;gap:5px;}
+.rb{font-size:1rem;background:var(--sur2);border:1px solid var(--bor);border-radius:7px;width:34px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.rb:hover{border-color:var(--pink);transform:scale(1.15);}
+.irow{display:flex;gap:6px;}
+.ci{flex:1;background:var(--sur2);border:1.5px solid var(--bor);border-radius:8px;padding:8px 11px;color:var(--txt);font-family:'Inter',sans-serif;font-size:.78rem;outline:none;transition:border-color .2s;}
+.ci:focus{border-color:var(--pink);}
+.ci::placeholder{color:var(--mut);}
+.sbtn{width:36px;height:36px;background:linear-gradient(135deg,var(--pink2),var(--pur));border:none;border-radius:8px;color:#fff;font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .15s;flex-shrink:0;}
+.sbtn:hover{opacity:.85;}
+
+/* mobile */
+@media(max-width:640px){
+  .cpan{width:100%;height:220px;border-left:none;border-top:1px solid var(--bor);}
+  .main{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ JOIN ══ -->
+<div id="overlay">
+  <div class="jcard">
+    <div class="jlogo">💕</div>
+    <h1>ForZuni</h1>
+    <p>Swat ↔ Lahore movie night 🎬</p>
+    <input class="jinput" id="nminput" placeholder="Apna naam likho..." maxlength="20" onkeydown="if(event.key==='Enter')join('custom')"/>
+    <p class="jerr" id="jerr"></p>
+    <button class="jbtn jbtn-u" onclick="join('custom')">Room mein Enter karo ✨</button>
+    <button class="jbtn jbtn-z" onclick="join('zuni')">💕 Main Zunaira hun</button>
+  </div>
+</div>
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <div class="logo">
+    <span class="lheart">💕</span> ForZuni
+    <span class="pill pill-p">Private</span>
+    <span class="pill pill-m" id="cstat">Connecting...</span>
+  </div>
+  <div class="tr" id="urow"></div>
+</div>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- VIDEO -->
+  <div class="vpan">
+    <div class="vwrap" id="vwrap">
+      <div class="vph" id="vph">
+        <div class="ico">🎬</div>
+        <h2>ForZuni Movie Night 💕</h2>
+        <p>Neeche YouTube link paste karo<br>Dono screens pe ek saath chalega!</p>
+      </div>
+      <iframe id="ytf" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+      <div class="hbadge" id="hbadge">👑 Host</div>
+      <div class="sflash" id="sflash">⚡ Synced</div>
+    </div>
+
+    <div class="urlbar">
+      <input class="uinput" id="yurl" placeholder="YouTube URL yahan paste karo..."/>
+      <button class="lbtn" onclick="loadVid()">▶ Load</button>
+    </div>
+
+    <div class="ctrls">
+      <button class="cb pri" id="pbtn" onclick="ctrlPlay()" disabled>▶</button>
+      <button class="cb" id="bbtn" onclick="ctrlSeek(-10)" disabled>⏪</button>
+      <button class="cb" id="fbtn" onclick="ctrlSeek(10)" disabled>⏩</button>
+      <div class="prog" onclick="ctrlSeekClick(event)"><div class="pfill" id="pfill"></div></div>
+      <span class="tlbl" id="tlbl">0:00 / 0:00</span>
+      <button class="cb" id="vbtn" onclick="ctrlVol()">🔊</button>
+      <!-- VOICE CALL BUTTON -->
+      <button class="cb vcall" id="vcbtn" onclick="toggleVoice()" title="Voice call shuru karo">🎤</button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="cpan">
+    <div class="chdr">
+      💬 Chat
+      <span class="pill pill-g" id="ocnt">0 online</span>
+    </div>
+
+    <!-- Voice status bar -->
+    <div class="vbar" id="vbar">
+      <div class="vdot"></div>
+      <span id="vbartxt">Voice call active 🎤</span>
+    </div>
+
+    <div class="msgs" id="msgs"></div>
+
+    <div class="iarea">
+      <div class="rrow">
+        <button class="rb" onclick="sendR('😂')">😂</button>
+        <button class="rb" onclick="sendR('😱')">😱</button>
+        <button class="rb" onclick="sendR('💕')">💕</button>
+        <button class="rb" onclick="sendR('🔥')">🔥</button>
+        <button class="rb" onclick="sendR('👏')">👏</button>
+        <button class="rb" onclick="sendR('😭')">😭</button>
+      </div>
+      <div class="irow">
+        <input class="ci" id="ci" placeholder="Kuch likho..." maxlength="300" onkeydown="if(event.key==='Enter')sendChat()"/>
+        <button class="sbtn" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- hidden audio for remote voice -->
+<audio id="remoteAudio" autoplay playsinline></audio>
+
+<script>
+// ════════════════════════════════════
+// STATE
+// ════════════════════════════════════
+let socket, myName, amHost = false;
+let player, ytReady = false;
+let isPlaying = false, duration = 0, vol = 100;
+let progTimer, syncTimer;
+
+// WebRTC
+let pc = null;            // RTCPeerConnection
+let localStream = null;   // mic stream
+let voiceActive = false;
+let isCaller = false;     // who initiated the call
+
+const ICE = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ]
+};
+
+// ════════════════════════════════════
+// JOIN
+// ════════════════════════════════════
+function join(type) {
+  const name = type === 'zuni'
+    ? 'Zunaira 💕'
+    : document.getElementById('nminput').value.trim();
+  if (!name) { document.getElementById('jerr').textContent = 'Naam toh daalo yaar!'; return; }
+  myName = name;
+  document.getElementById('overlay').style.display = 'none';
+  initSocket();
+}
+
+// ════════════════════════════════════
+// SOCKET
+// ════════════════════════════════════
+function initSocket() {
+  socket = io();
+
+  socket.on('connect',    () => setStat('Connected', 'g'));
+  socket.on('disconnect', () => { setStat('Disconnected','r'); sys('Connection lost...','err'); });
+
+  socket.on('room_state', ({ isHost, users, video, messages }) => {
+    amHost = isHost;
+    document.getElementById('hbadge').style.display = isHost ? 'block' : 'none';
+    renderUsers(users);
+    messages.forEach(m => addBubble(m, false));
+    if (video.ytId) {
+      loadYT(video.ytId, () => {
+        const lag = (Date.now() - video.lastSyncAt) / 1000;
+        player.seekTo(video.currentTime + (video.isPlaying ? lag : 0), true);
+        if (video.isPlaying) player.playVideo();
+      });
+      showVid();
+    }
+  });
+
+  socket.on('user_joined',   ({ name })    => sys(`${name} room mein aa gaye! 🎉`, 'evt'));
+  socket.on('user_left',     ({ name })    => { sys(`${name} chale gaye`, ''); endVoice(); });
+  socket.on('users_update',  users         => { renderUsers(users); document.getElementById('ocnt').textContent = users.length + ' online'; });
+  socket.on('promoted_host', ()            => { amHost = true; document.getElementById('hbadge').style.display = 'block'; sys('Tum ab host ho! 👑','evt'); });
+
+  // video
+  socket.on('video_load',  ({ ytId, by }) => { sys(`🎬 ${by} ne video load ki!`,'sync'); loadYT(ytId); showVid(); });
+  socket.on('video_play',  ({ currentTime, by }) => { sys(`▶ ${by} ne play kiya`,'sync'); flash(); safeSeek(currentTime); player?.playVideo(); });
+  socket.on('video_pause', ({ currentTime, by }) => { sys(`⏸ ${by} ne pause kiya`,'sync'); flash(); safeSeek(currentTime); player?.pauseVideo(); });
+  socket.on('video_seek',  ({ currentTime, by }) => { sys(`⏩ ${by} ne skip kiya — ${fmt(currentTime)}`,'sync'); flash(); safeSeek(currentTime); });
+  socket.on('sync_ping',   ({ currentTime, isPlaying: ip }) => {
+    if (!player?.getCurrentTime) return;
+    const diff = Math.abs(player.getCurrentTime() - currentTime);
+    if (diff > 2) { safeSeek(currentTime); flash(); }
+    if (ip  && player.getPlayerState() !== 1) player.playVideo();
+    if (!ip && player.getPlayerState() === 1) player.pauseVideo();
+  });
+
+  // chat
+  socket.on('chat_msg',  msg             => addBubble(msg, true));
+  socket.on('reaction',  ({ emoji, name }) => { spawn(emoji); sys(`${name} reacted ${emoji}`,''); });
+
+  // ── WebRTC signaling ──
+  socket.on('rtc_offer',  async ({ offer, from }) => {
+    sys('📞 Voice call aa raha hai...','evt');
+    isCaller = false;
+    await setupPC(from);
+    await pc.setRemoteDescription(offer);
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    socket.emit('rtc_answer', { answer, to: from });
+  });
+
+  socket.on('rtc_answer', async ({ answer }) => {
+    if (pc) await pc.setRemoteDescription(answer);
+  });
+
+  socket.on('rtc_ice', async ({ candidate }) => {
+    if (pc && candidate) {
+      try { await pc.addIceCandidate(candidate); } catch(e) {}
+    }
+  });
+
+  socket.on('voice_ended', () => {
+    sys('📞 Call khatam ho gayi','evt');
+    endVoice(false);
+  });
+
+  // Connect and join
+  socket.on('connect', () => socket.emit('join', { name: myName }));
+}
+
+// ════════════════════════════════════
+// YOUTUBE PLAYER
+// ════════════════════════════════════
+window.onYouTubeIframeAPIReady = () => { ytReady = true; };
+
+function ytId(url) {
+  const ps = [/[?&]v=([a-zA-Z0-9_-]{11})/,/youtu\.be\/([a-zA-Z0-9_-]{11})/,/embed\/([a-zA-Z0-9_-]{11})/,/^([a-zA-Z0-9_-]{11})$/];
+  for (const p of ps) { const m = url.match(p); if (m) return m[1]; }
+  return null;
+}
+
+function loadVid() {
+  const url = document.getElementById('yurl').value.trim();
+  if (!url) return;
+  const id = ytId(url);
+  if (!id) { sys('⚠️ Valid YouTube URL daalo','err'); return; }
+  socket.emit('video_load', { ytId: id });
+  loadYT(id);
+  showVid();
+}
+
+function loadYT(id, onReady) {
+  document.getElementById('ytf').style.display = 'block';
+  if (player?.loadVideoById) { player.loadVideoById(id); enableCtrl(); if (onReady) setTimeout(onReady, 900); return; }
+  player = new YT.Player('ytf', {
+    videoId: id,
+    playerVars: { autoplay:0, controls:0, rel:0, modestbranding:1, iv_load_policy:3 },
+    events: {
+      onReady: e => {
+        duration = e.target.getDuration();
+        enableCtrl();
+        startProg();
+        startSyncPing();
+        if (onReady) onReady();
+        sys('Video ready! Play karo 🎬','sync');
+      },
+      onStateChange: e => {
+        const S = YT.PlayerState;
+        const pb = document.getElementById('pbtn');
+        if (e.data === S.PLAYING)   { isPlaying = true;  pb.textContent = '⏸'; }
+        if (e.data === S.PAUSED)    { isPlaying = false; pb.textContent = '▶'; }
+        if (e.data === S.ENDED)     { isPlaying = false; pb.textContent = '▶'; sys('🎬 Movie khatam! 💕 aur dekhni hai?','evt'); }
+        if (e.data === S.BUFFERING) { pb.textContent = '⏳'; }
+      }
+    }
+  });
+}
+
+function showVid()    { document.getElementById('vph').style.display = 'none'; }
+function enableCtrl() { ['pbtn','bbtn','fbtn'].forEach(id => { document.getElementById(id).disabled = false; }); }
+function safeSeek(t)  { try { player?.seekTo(t, true); } catch(e){} }
+
+// ════════════════════════════════════
+// VIDEO CONTROLS
+// ════════════════════════════════════
+function ctrlPlay() {
+  if (!player) return;
+  const t = player.getCurrentTime();
+  if (isPlaying) { player.pauseVideo(); socket.emit('video_pause', { currentTime: t }); }
+  else           { player.playVideo();  socket.emit('video_play',  { currentTime: t }); }
+}
+function ctrlSeek(d) {
+  if (!player) return;
+  const t = Math.max(0, player.getCurrentTime() + d);
+  player.seekTo(t, true);
+  socket.emit('video_seek', { currentTime: t });
+}
+function ctrlSeekClick(e) {
+  if (!player || !duration) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration;
+  player.seekTo(t, true);
+  socket.emit('video_seek', { currentTime: t });
+}
+function ctrlVol() {
+  if (!player) return;
+  vol = vol === 100 ? 50 : vol === 50 ? 0 : 100;
+  player.setVolume(vol);
+  document.getElementById('vbtn').textContent = vol===0?'🔇':vol===50?'🔉':'🔊';
+}
+
+function startProg() {
+  if (progTimer) clearInterval(progTimer);
+  progTimer = setInterval(() => {
+    if (!player?.getCurrentTime) return;
+    try {
+      const ct = player.getCurrentTime();
+      const dur = player.getDuration() || duration;
+      duration = dur;
+      document.getElementById('pfill').style.width = (dur ? (ct/dur)*100 : 0) + '%';
+      document.getElementById('tlbl').textContent  = `${fmt(ct)} / ${fmt(dur)}`;
+    } catch(e) {}
+  }, 500);
+}
+
+function startSyncPing() {
+  if (syncTimer) clearInterval(syncTimer);
+  syncTimer = setInterval(() => {
+    if (!player?.getCurrentTime || !amHost) return;
+    try { socket.emit('sync_ping', { currentTime: player.getCurrentTime(), isPlaying }); } catch(e) {}
+  }, 5000);
+}
+
+function fmt(s) {
+  if (!s || isNaN(s)) return '0:00';
+  const m = Math.floor(s/60), sc = Math.floor(s%60);
+  if (m >= 60) { const h = Math.floor(m/60); return `${h}:${String(m%60).padStart(2,'0')}:${String(sc).padStart(2,'0')}`; }
+  return `${m}:${String(sc).padStart(2,'0')}`;
+}
+
+// ════════════════════════════════════
+// WEBRTC VOICE CALL
+// ════════════════════════════════════
+async function toggleVoice() {
+  if (voiceActive) { endVoice(true); return; }
+  await startVoice();
+}
+
+async function startVoice() {
+  try {
+    // Get mic
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    isCaller = true;
+    await setupPC(null);
+
+    // Create and send offer
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    socket.emit('rtc_offer', { offer });
+
+    setVoiceUI(true);
+    sys('📞 Call shuru kar diya... dono side mic allow karo','evt');
+  } catch(e) {
+    sys('⚠️ Mic access nahi mila — browser mein mic allow karo','err');
+    console.error(e);
+  }
+}
+
+async function setupPC(callerSocketId) {
+  if (pc) { pc.close(); pc = null; }
+
+  // Get mic if not already
+  if (!localStream) {
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    } catch(e) {
+      sys('⚠️ Mic access nahi mila','err');
+      throw e;
+    }
+  }
+
+  pc = new RTCPeerConnection(ICE);
+
+  // Add local mic track
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+
+  // When remote audio arrives
+  pc.ontrack = e => {
+    const audio = document.getElementById('remoteAudio');
+    audio.srcObject = e.streams[0];
+    setVoiceUI(true);
+    sys('✅ Voice connected! Baat karo 🎤','sync');
+  };
+
+  // ICE candidates
+  pc.onicecandidate = e => {
+    if (e.candidate) {
+      socket.emit('rtc_ice', { candidate: e.candidate, to: callerSocketId });
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (['disconnected','failed','closed'].includes(pc.connectionState)) {
+      sys('📞 Voice call disconnect ho gayi','evt');
+      endVoice(false);
+    }
+  };
+
+  voiceActive = true;
+}
+
+function endVoice(notify = true) {
+  if (notify && socket) socket.emit('voice_end');
+  if (pc)          { pc.close(); pc = null; }
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  const audio = document.getElementById('remoteAudio');
+  audio.srcObject = null;
+  voiceActive = false;
+  setVoiceUI(false);
+}
+
+function setVoiceUI(on) {
+  const btn  = document.getElementById('vcbtn');
+  const bar  = document.getElementById('vbar');
+  const btxt = document.getElementById('vbartxt');
+  if (on) {
+    btn.classList.add('active');
+    btn.title = 'Call band karo';
+    bar.classList.add('on');
+    btxt.textContent = 'Voice call chal rahi hai 🎤 — mic open hai';
+  } else {
+    btn.classList.remove('active');
+    btn.title = 'Voice call shuru karo';
+    bar.classList.remove('on');
+  }
+}
+
+// ════════════════════════════════════
+// CHAT + REACTIONS
+// ════════════════════════════════════
+function sendChat() {
+  const inp = document.getElementById('ci');
+  const t = inp.value.trim();
+  if (!t || !socket) return;
+  inp.value = '';
+  socket.emit('chat_msg', { text: t });
+}
+
+function sendR(e) {
+  if (!socket) return;
+  socket.emit('reaction', { emoji: e });
+  spawn(e);
+}
+
+function addBubble(msg, scroll) {
+  const me = msg.name === myName;
+  const d  = document.createElement('div');
+  d.className = `msg ${me ? 'me' : 'other'}`;
+  d.innerHTML = `
+    <div class="mmeta"><span class="mname ${me?'bl':'pk'}">${x(msg.name)}</span><span class="mtime">${msg.time}</span></div>
+    <div class="bub">${x(msg.text)}</div>`;
+  app(d, scroll);
+}
+
+function sys(t, type='') {
+  const d = document.createElement('div');
+  d.className = `sysmsg ${type}`;
+  d.textContent = t;
+  app(d, true);
+}
+
+function app(el, scroll) {
+  const c = document.getElementById('msgs');
+  c.appendChild(el);
+  if (scroll) c.scrollTop = c.scrollHeight;
+}
+
+function spawn(emoji) {
+  const el = document.createElement('div');
+  el.className = 'rfloat';
+  el.textContent = emoji;
+  el.style.cssText = `left:${20+Math.random()*65}%;bottom:${80+Math.random()*70}px;position:absolute;z-index:50;`;
+  document.getElementById('vwrap').appendChild(el);
+  setTimeout(() => el.remove(), 1700);
+}
+
+function x(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ════════════════════════════════════
+// UI HELPERS
+// ════════════════════════════════════
+function setStat(t, c) {
+  const el = document.getElementById('cstat');
+  el.textContent = t;
+  el.className   = `pill pill-${c==='g'?'g':'r'}`;
+}
+
+function flash() {
+  const el = document.getElementById('sflash');
+  el.classList.add('on');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('on'), 1400);
+}
+
+function renderUsers(users) {
+  document.getElementById('urow').innerHTML = users.map(u => `
+    <div class="uchip">
+      <div class="udot ${u.name.includes('Zunaira') ? 'udot-p':'udot-b'}"></div>
+      <span>${x(u.name)}${u.isHost?' 👑':''}</span>
+    </div>`).join('');
+  document.getElementById('ocnt').textContent = users.length + ' online';
+}
+</script>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
